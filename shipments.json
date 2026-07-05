@@ -1,0 +1,44 @@
+[
+    {
+        "id": 67,
+        "weight": 0.67,
+        "content": "glassward",
+        "status": "boom"
+    },
+    {
+        "id": null,
+        "weight": 12.4,
+        "content": "electronics",
+        "status": "delivered"
+    },
+    {
+        "id": 69,
+        "weight": 5.9,
+        "content": "books",
+        "status": "processing"
+    },
+    {
+        "id": 70,
+        "weight": 23.1,
+        "content": "furniture",
+        "status": "in transit"
+    },
+    {
+        "id": 71,
+        "weight": 1.2,
+        "content": "documents",
+        "status": "pending"
+    },
+    {
+        "id": "72",
+        "weight": 8.5,
+        "content": "clothing",
+        "status": "shipped"
+    },
+    {
+        "id": "73",
+        "weight": 16.7,
+        "content": "kitchenware",
+        "status": "on hold"
+    }
+]
