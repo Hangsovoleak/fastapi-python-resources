@@ -1,8 +1,9 @@
 from datetime import datetime
+from uuid import UUID
 from pydantic import BaseModel, Field
 
-from app.database.models import Seller, ShipmentStatus
-from uuid import UUID
+from app.database.models import ShipmentStatus
+
 
 class BaseShipment(BaseModel):
     content: str
@@ -12,7 +13,6 @@ class BaseShipment(BaseModel):
 
 class ShipmentRead(BaseShipment):
     id: UUID
-    seller: Seller
     status: ShipmentStatus
     estimated_delivery: datetime
 
