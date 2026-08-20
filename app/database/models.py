@@ -3,8 +3,8 @@ from enum import Enum
 from uuid import UUID, uuid4
 
 from pydantic import EmailStr
-from sqlalchemy.dialects import postgresql
 from sqlalchemy import ARRAY, INTEGER
+from sqlalchemy.dialects import postgresql
 from sqlmodel import Column, Field, Relationship, SQLModel
 
 
@@ -13,6 +13,7 @@ class ShipmentStatus(str, Enum):
     in_transit = "in_transit"
     out_for_delivery = "out_for_delivery"
     delivered = "delivered"
+    cancelled = "cancelled"
 
 
 class Shipment(SQLModel, table=True):
@@ -32,11 +33,14 @@ class Shipment(SQLModel, table=True):
         )
     )
 
+    client_contact_email: EmailStr
+    client_contact_phone: int | None
+
     content: str
     weight: float = Field(le=25)
     destination: int
-    estimated_delivery: datetime
-    
+    estimated_delivery: datetime | None
+
     timeline: list["ShipmentEvent"] = Relationship(
         back_populates="shipment",
         sa_relationship_kwargs={"lazy": "selectin"},
@@ -60,9 +64,10 @@ class Shipment(SQLModel, table=True):
     def status(self):
         return self.timeline[-1].status if len(self.timeline) > 0 else None
 
+
 class ShipmentEvent(SQLModel, table=True):
-    __tablename__="shipment_event"
-    
+    __tablename__ = "shipment_event"
+
     id: UUID = Field(
         sa_column=Column(
             postgresql.UUID,
@@ -76,17 +81,17 @@ class ShipmentEvent(SQLModel, table=True):
             default=datetime.now,
         )
     )
-    
+
     location: int
     status: ShipmentStatus
     description: str | None = Field(default=None)
-    
+
     shipment_id: UUID = Field(foreign_key="shipment.id")
     shipment: Shipment = Relationship(
         back_populates="timeline",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    
+
 
 class User(SQLModel):
     name: str
@@ -147,15 +152,16 @@ class DeliveryPartner(User, table=True):
         back_populates="delivery_partner",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    
+
     @property
     def active_shipments(self):
         return [
             shipment
             for shipment in self.shipments
             if shipment.status != ShipmentStatus.delivered
+            or shipment.status != ShipmentStatus.cancelled
         ]
-    
+
     @property
     def current_handling_capacity(self):
         return self.max_handling_capacity - len(self.active_shipments)

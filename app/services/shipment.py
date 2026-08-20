@@ -14,10 +14,10 @@ from .delivery_partner import DeliveryPartnerService
 
 class ShipmentService(BaseService):
     def __init__(
-        self,
-        session: AsyncSession,
-        partner_service: DeliveryPartnerService,
-        event_service: ShipmentEventService,
+            self,
+            session: AsyncSession,
+            partner_service: DeliveryPartnerService,
+            event_service: ShipmentEventService,
     ):
         super().__init__(Shipment, session)
         self.partner_service = partner_service
@@ -41,21 +41,27 @@ class ShipmentService(BaseService):
         )
         # Add the delivery partner foreign key
         new_shipment.delivery_partner_id = partner.id
-        
-        shipment =  await self._add(new_shipment)
-        
+
+        shipment: Shipment = await self._add(new_shipment)
+
         event = await self.event_service.add(
             shipment=shipment,
             location=seller.zip_code,
             status=ShipmentStatus.placed,
-            description=f"assigned to {partner.name}"
+            description=f"assigned to {partner.name}",
         )
+
         shipment.timeline.append(event)
-        
+
         return shipment
 
     # Update an existing shipment
-    async def update(self, id: UUID, shipment_update: ShipmentUpdate, partner: DeliveryPartner,) -> Shipment:
+    async def update(
+            self,
+            id: UUID,
+            shipment_update: ShipmentUpdate,
+            partner: DeliveryPartner,
+    ) -> Shipment:
         # Validate logged in parter with assigned partner
         # on the shipment with given id
         shipment = await self.get(id)
@@ -65,20 +71,38 @@ class ShipmentService(BaseService):
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Not authorized",
             )
-        
+
         update = shipment_update.model_dump(exclude_none=True)
-        
+
         if shipment_update.estimated_delivery:
             shipment.estimated_delivery = shipment_update.estimated_delivery
-           
+
         if len(update) > 1 or not shipment_update.estimated_delivery:
             await self.event_service.add(
                 shipment=shipment,
                 **update,
-            )    
-        
+            )
+
         return await self._update(shipment)
 
+    async def cancel(self, id: UUID, seller: Seller) -> Shipment:
+        # Validate the seller
+        shipment = await self.get(id)
+
+        if shipment.seller_id != seller.id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Not Authorized",
+            )
+
+        event = await self.event_service.add(
+            shipment=shipment,
+            status=ShipmentStatus.cancelled,
+        )
+
+        shipment.timeline.append(event)
+        return shipment
+
     # Delete a shipment
-    async def delete(self, id: int) -> None:
+    async def delete(self, id: UUID) -> None:
         await self._delete(await self.get(id))

@@ -24,10 +24,10 @@ class DeliveryPartnerService(UserService):
                 )
             )
         ).all()
-    
+
     async def assign_shipment(self, shipment: Shipment):
         eligible_partners = await self.get_partner_by_zipcode(shipment.destination)
-        
+
         for partner in eligible_partners:
             if partner.current_handling_capacity > 0:
                 partner.shipments.append(shipment)
